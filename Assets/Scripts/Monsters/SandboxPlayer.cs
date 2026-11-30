@@ -10,7 +10,7 @@ namespace MonsterSandbox
         public MonsterMotor[] monsters;
         public bool IsDead => health <= 0;
         private CharacterController controller;
-        private float health = 100;
+        public float health = 100;
         private float pitch;
         private float vertical;
         private Vector3 spawn;
