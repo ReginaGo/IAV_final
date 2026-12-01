@@ -114,8 +114,33 @@ public static class MonsterSandboxValidation
         Require(thumper.CurrentState == ThumperAI.Behaviour.Searching, "Thumper searches last seen position after losing sight");
         thumper.enabled = false; tm.Stop();
 
+        var mission = player.mission;
+        var items = mission.GetComponentsInChildren<MissionZone>().Where(zone => zone != mission.extractionBase).ToArray();
+        Require(items.Length == 5, "Five mission items");
+        for (int i = 0; i < items.Length; i++)
+        {
+            TeleportPlayer(player, items[i].transform.position - Vector3.up * .9f, 0);
+            double deadline = EditorApplication.timeSinceStartup + 3;
+            while (mission.Collected < i + 1 && EditorApplication.timeSinceStartup < deadline) yield return null;
+            Require(mission.Collected == i + 1 && !mission.Finished, "Pickup " + (i + 1));
+            if (i == 0)
+            {
+                TeleportPlayer(player, mission.extractionBase.transform.position, 0);
+                float leaveAt = Time.fixedTime + .1f;
+                while (Time.fixedTime < leaveAt) yield return null;
+                Require(!mission.Finished, "Partial delivery cannot win");
+            }
+        }
+        TeleportPlayer(player, mission.extractionBase.transform.position, 0);
+        double timeout = EditorApplication.timeSinceStartup + 3;
+        while (!mission.Finished && EditorApplication.timeSinceStartup < timeout) yield return null;
+        Require(mission.Won, "Returning with five wins");
         player.TakeDamage(100, "validation");
-        Require(player.IsDead, "Enemy damage can defeat the player");
+        Require(!player.IsDead, "Victory locks damage");
+        player.SendMessage("ResetSandbox");
+        Require(mission.Collected == 0 && items.All(item => item.gameObject.activeSelf), "Restart restores pickups");
+        player.TakeDamage(100, "validation");
+        Require(player.IsDead && mission.Finished && !mission.Won, "Enemy damage can defeat the player");
         player.SendMessage("ResetSandbox");
         Require(!player.IsDead, "Restart restores player health");
         foreach (var m in player.monsters) m.Stop();
@@ -126,6 +151,12 @@ public static class MonsterSandboxValidation
         overview.clearFlags = CameraClearFlags.SolidColor;
         overview.backgroundColor = new Color(.38f,.48f,.57f);
         Capture(overview, "Logs/monster-overview.png");
+        player.TakeDamage(100, "validation");
+        timeout = EditorApplication.timeSinceStartup + 20;
+        mission.ReturnToMenu();
+        while (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MenuScene" &&
+               EditorApplication.timeSinceStartup < timeout) yield return null;
+        Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MenuScene", "Round ends in the main menu");
     }
     private static void TeleportPlayer(SandboxPlayer player, Vector3 position, float yaw)
     {

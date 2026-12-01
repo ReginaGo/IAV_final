@@ -7,6 +7,7 @@ namespace MonsterSandbox
     public sealed class MonsterMotor : MonoBehaviour
     {
         public SandboxPlayer player;
+        public AudioClip captureSound;
         public float eyeHeight = 1.5f;
         public float detectionRange = 28f;
         public string State { get; set; } = "Idle";
@@ -23,7 +24,7 @@ namespace MonsterSandbox
             visuals = GetComponentsInChildren<Renderer>();
         }
 
-        public bool Ready => player && !player.IsDead && Agent && Agent.isOnNavMesh;
+        public bool Ready => Time.timeScale > 0 && player && !player.RoundOver && Agent && Agent.isOnNavMesh;
         public float Distance => player ? Vector3.Distance(transform.position, player.transform.position) : float.PositiveInfinity;
         public bool ClearLine(Vector3 from, Vector3 to) => !Physics.Linecast(from, to, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         public bool SeesPlayer(float fieldOfView = 140f)
@@ -77,7 +78,7 @@ namespace MonsterSandbox
             if (!Ready || Distance > reach || Time.time < nextAttack ||
                 !ClearLine(transform.position + Vector3.up * eyeHeight, player.View.transform.position)) return;
             nextAttack = Time.time + 1f;
-            player.TakeDamage(damage, name);
+            player.TakeDamage(damage, name, this);
         }
 
         private void OnDisable() { Stop(); }

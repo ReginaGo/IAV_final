@@ -1,11 +1,11 @@
-# Escena de prueba de monstruos
+# Partida y enemigos
 
-Abre `Assets/Scenes/MenuScene.unity`, presiona Play y usa el botón Jugar para entrar a `MonsterSandbox`, incluida en Build Settings. También puedes abrir directamente la escena de prueba. Clic dentro de Game captura el mouse; Esc lo libera. WASD mueve, Shift corre y R reinicia al jugador y a los tres enemigos. La interfaz de depuración del sandbox se retiró; se conserva la UI principal del menú.
+Desde MenuScene, Play Game abre FinalGame. Usa WASD y el ratón para moverte y mirar, Shift izquierdo para correr, E para recoger chatarra, Esc para pausar y R para reiniciar. Entrega cinco piezas delante de la cabaña. Al ganar o perder, Main Menu vuelve al menú.
 
-La escena contiene los cinco modelos: Bracken, Coil-Head, Thumper, Eyeless Dog y Nutcracker. Los dos últimos son solamente exhibición, sin IA, según el alcance solicitado. Los árboles son de Nicrom, con copias de materiales URP sin viento; el plano, paredes y troncos tienen colisiones y NavMesh precalculado.
+## Comportamientos
 
-## Algoritmos
-
+- **Eyeless Dog:** patrulla sin usar la vista. Investiga pasos cercanos y embiste al oír una carrera dentro de su radio o un paso a menos de 3.5 metros.
+- **Nutcracker:** alterna patrulla y escaneo. Si ve movimiento al escanear, persigue y puede disparar a seis metros con línea de visión.
 - **Bracken:** máquina de estados (acecho, retirada, furia). Busca un punto detrás del jugador. Ser visto provoca retirada; sostener la mirada 2.5 segundos acumula furia y activa una persecución de 6 segundos. Ataca a corta distancia con línea de visión.
 - **Coil-Head:** percepción mediante proyección en la cámara y raycasts a varios puntos del cuerpo. Si cualquier punto es visible se detiene inmediatamente, incluida su velocidad residual. Al dejar de mirarlo persigue usando NavMesh. Las paredes y los troncos bloquean la mirada. Una vez alertado conserva al jugador como objetivo.
 - **Thumper:** máquina de estados (patrulla, persecución, búsqueda), cono de visión de 140 grados y memoria de última posición vista durante 7 segundos. Acelera en rectas hasta 10 m/s y frena cuando el próximo segmento requiere un giro mayor a 25 grados. No detecta sonido.

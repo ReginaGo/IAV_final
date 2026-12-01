@@ -19,13 +19,13 @@ public sealed class EyeLessDogAI : MonoBehaviour
         private void Awake() { motor = GetComponent<MonsterMotor>(); }
         public void ResetBehaviour() { investigateUntil = lungeUntil = nextWander = 0; lastSound = Vector3.zero; CurrentState = Behaviour.Patrol; }
         
-  public void OnHearNoise(Vector3 source, float radius)
+  public void OnHearNoise(Vector3 source, bool sprinting)
     {
         lastSound = source;
         investigateUntil = Time.time + investigateDuration;
         
         // Solo embiste si corriste (radio >= 12) o si caminaste pegado a su hocico (<= 3.5m)
-        if (Vector3.Distance(transform.position, source) <= 3.5f || radius >= 12f)
+        if (Vector3.Distance(transform.position, source) <= 3.5f || sprinting)
             lungeUntil = Time.time + 1.5f;
     }
 

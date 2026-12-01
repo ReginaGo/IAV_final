@@ -1,100 +1,80 @@
 using UnityEngine;
 
-namespace MonsterSandbox{
-[RequireComponent(typeof(MonsterMotor))]
-public sealed class NutCrackerAI : MonoBehaviour
+namespace MonsterSandbox
 {
-   public enum Behaviour{ Patrol, Scan, Attack};
-   public Behaviour CurrentState { get; private set; }
-
-    private Light ScanLight;
-    private Vector3 wanderTarget; //moverse en el plano
-    private float nextWander; //siguiente tiempo de patroll
-    private MonsterMotor motor;
-    private float scanUntil;
-    private float attackUntil;
-    private float nextShot; //para q la escopeta no dispare 60/seg
-    private Vector3 lastPlayerPos;
-    private float nextScan;
-    public AudioClip sonidoDisparo;
-
-    private void Awake() { motor = GetComponent<MonsterMotor>(); }
-    public void ResetBehaviour() { attackUntil = scanUntil = nextScan = nextShot = 0; sonidoDisparo = null; CurrentState = Behaviour.Patrol; }
-    
-    public void Start()
+    [RequireComponent(typeof(MonsterMotor))]
+    public sealed class NutCrackerAI : MonoBehaviour
     {
-    ScanLight = GetComponentInChildren<Light>(true);
-    }
+        public enum Behaviour { Patrol, Scan, Attack }
+        public Behaviour CurrentState { get; private set; }
+        public AudioClip sonidoDisparo;
+        private MonsterMotor motor;
+        private Light scanLight;
+        private AudioSource shotgun;
+        private Vector3 wanderTarget;
+        private Vector3 lastPlayerPosition;
+        private float nextWander, nextScan, scanUntil, attackUntil, nextShot;
 
-   public void Update()
-   {
-
-
-    if(!motor.Ready){ motor.Stop(); return;}
-
-    if(Time.time < attackUntil)
-    {
-        //ATTACK
-        if (ScanLight != null) ScanLight.enabled = false;
-        if(motor.SeesPlayer()){ attackUntil = Time.time + 5f;} //renovar tiempo si sigues en su campo de vision
-
-         float dist = Vector3.Distance(transform.position, motor.player.transform.position);
-        if (dist > 7f)
+        private void Awake()
         {
-            attackUntil = 0f; // Se rinde si lograste sacarle suficiente ventaja
+            motor = GetComponent<MonsterMotor>();
+            scanLight = GetComponentInChildren<Light>(true);
+            shotgun = GetComponent<AudioSource>();
         }
 
-
-        CurrentState = Behaviour.Attack;
-        motor.MoveTo(motor.player.transform.position, 6.3f);
-
-        if(Time.time >= nextShot ){ //solo si estas a una distancia de 6 m y te escaneo, te ataca 
-            motor.Attack(50,6f); //ataque 67 
-            GetComponent<AudioSource>().PlayOneShot(sonidoDisparo);
-            nextShot = Time.time + 1.8f; //cooldown
-        }
-        
-         
-    }else if(Time.time < scanUntil)
-    {
-        //SCAN
-        motor.Stop();
-        CurrentState = Behaviour.Scan;
-
-     if(ScanLight != null){ ScanLight.enabled = true; }
-        transform.Rotate(0f, 70f * Time.deltaTime, 0f); //gira lentito
-        bool playerMoved = Vector3.Distance(motor.player.transform.position, lastPlayerPos) > 0.02f; //cambio de posición respecto al frame anterior
-        Vector3 flatDir = motor.player.transform.position - transform.position;
-        flatDir.y = 0f;
-        bool cercaEnFrente = flatDir.magnitude <= 4f && Vector3.Angle(transform.forward, flatDir) <= 70f;
-
-        if ((motor.SeesPlayer() || cercaEnFrente) && playerMoved)
+        public void ResetBehaviour()
         {
-            scanUntil = 0f;
-            attackUntil = Time.time + 5f;
+            attackUntil = scanUntil = nextScan = nextShot = nextWander = 0;
+            CurrentState = Behaviour.Patrol;
         }
-    }else{
-        //PATROL
-        CurrentState = Behaviour.Patrol;
-        if(ScanLight != null){ ScanLight.enabled = false; }
-        //otro punto semi aleatorio para que camine por el mapa 
-        //solo se cambia de direccion cada 4 segundos o al llegar al punto
-        if(Time.time >= nextScan|| Vector3.Distance(transform.position, wanderTarget) < 1.5f){
-            //otro punto semi aleatorio para que camine por el mapa
-            wanderTarget = motor.Home + new Vector3(Random.Range(-12f, 12f), 0f, Random.Range(-12f, 12f)); //nuevo punto
-            nextWander = Time.time + 4f;
-        }
-        motor.MoveTo(wanderTarget,2.5f);
-        if (Time.time >= nextScan)
+
+        private void Update()
+        {
+            if (!motor.Ready || Time.timeScale == 0) { motor.Stop(); return; }
+            var position = motor.player.transform.position;
+            if (Time.time < attackUntil && motor.Distance <= 7)
+            {
+                CurrentState = Behaviour.Attack;
+                motor.MoveTo(position, 6.3f);
+                if (motor.SeesPlayer()) attackUntil = Time.time + 5;
+                if (Time.time >= nextShot && motor.Distance <= 6 &&
+                    motor.ClearLine(transform.position + Vector3.up * motor.eyeHeight, motor.player.View.transform.position))
                 {
-                    scanUntil = Time.time + 3.5f; //dura 3 segundos
-                    nextScan = Time.time + 10f; // cada 10 segundos escanea
+                    motor.Attack(50, 6);
+                    if (shotgun && sonidoDisparo) shotgun.PlayOneShot(sonidoDisparo);
+                    nextShot = Time.time + 1.8f;
                 }
+            }
+            else if (Time.time < scanUntil)
+            {
+                CurrentState = Behaviour.Scan;
+                motor.Stop();
+                transform.Rotate(0, 70 * Time.deltaTime, 0);
+                if (Vector3.Distance(position, lastPlayerPosition) > Time.deltaTime * .3f && motor.SeesPlayer())
+                {
+                    attackUntil = Time.time + 5;
+                    scanUntil = 0;
+                }
+            }
+            else
+            {
+                CurrentState = Behaviour.Patrol;
+                attackUntil = 0;
+                if (Time.time >= nextWander || Vector3.Distance(transform.position, wanderTarget) < 1.5f)
+                {
+                    wanderTarget = motor.Home + new Vector3(Random.Range(-12f,12f), 0, Random.Range(-12f,12f));
+                    nextWander = Time.time + 4;
+                }
+                motor.MoveTo(wanderTarget, 2.5f);
+                if (Time.time >= nextScan)
+                {
+                    scanUntil = Time.time + 3.5f;
+                    nextScan = Time.time + 10;
+                }
+            }
+            if (scanLight) scanLight.enabled = CurrentState == Behaviour.Scan;
+            motor.State = CurrentState.ToString();
+            lastPlayerPosition = position;
+        }
     }
-
-    
-    motor.State = CurrentState.ToString();
-    lastPlayerPos = motor.player.transform.position; //para q tenga con q comparar en cada frame actualizado
-   }
-}
 }

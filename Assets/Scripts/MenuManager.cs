@@ -5,26 +5,51 @@ using System.Collections;
 
 public class MenuManager : MonoBehaviour
 {
-    [Header("Configuración de Escenas")]
-    public string nombreDeEscenaJuego = "MonsterSandbox";
+    [Header("ConfiguraciÃ³n de Escenas")]
+    public string nombreDeEscenaJuego = "FinalGame";
 
-    [Header("Configuración de Fade")]
+    [Header("ConfiguraciÃ³n de Fade")]
     public Image panelFade;
     public float duracionFade = 1.2f; // Segundos que tarda en oscurecerse
 
-    [Header("Paneles de Información")]
+    [Header("Paneles de InformaciÃ³n")]
     public GameObject controlsPanel;
     public GameObject entitiesPanel;
 
     private bool cambiandoEscena = false;
 
+    private void Awake()
+    {
+        Time.timeScale = 1;
+        AudioListener.pause = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        CerrarPaneles();
+        if (panelFade)
+        {
+            var color = panelFade.color;
+            color.a = 0;
+            panelFade.color = color;
+            panelFade.raycastTarget = false;
+        }
+    }
+
     public void IniciarJuego()
     {
-        // Evita que el jugador dé múltiples clics seguidos mientras ya está cargando
+        // Evita que el jugador dÃ© mÃºltiples clics seguidos mientras ya estÃ¡ cargando
         if (!cambiandoEscena)
         {
             StartCoroutine(HacerFadeYCargar());
         }
+    }
+
+    public void SalirDelJuego()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     public void MostrarControles()
@@ -33,14 +58,14 @@ public class MenuManager : MonoBehaviour
         entitiesPanel.SetActive(false);
     }
 
-    // botón [Next]
+    // botÃ³n [Next]
     public void MostrarEntidades()
     {
         controlsPanel.SetActive(false);
         entitiesPanel.SetActive(true);
     }
 
-    //  botón X 
+    //  botÃ³n X 
     public void CerrarPaneles()
     {
         controlsPanel.SetActive(false);
