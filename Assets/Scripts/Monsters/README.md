@@ -2,6 +2,10 @@
 
 Abre `Assets/Scenes/MenuScene.unity`, presiona Play y usa el botón Jugar para entrar a `MonsterSandbox`, incluida en Build Settings. También puedes abrir directamente la escena de prueba. Clic dentro de Game captura el mouse; Esc lo libera. WASD mueve, Shift corre y R reinicia al jugador y a los tres enemigos. La interfaz de depuración del sandbox se retiró; se conserva la UI principal del menú.
 
+El jugador aparece en la base azul. Toca los cinco núcleos dorados y vuelve a la plataforma para ganar. Si la vida llega a cero antes de la entrega, pierdes. Ambos resultados regresan al menú tras cuatro segundos. R también restaura los núcleos durante la partida.
+
+Para cambiar de mapa, copia el grupo **Misión de rescate**, mueve la base y los núcleos en la escena y asigna el grupo al campo **Mission** del jugador. Puedes duplicar o quitar núcleos dentro del grupo. El contador usa el número de núcleos activos al iniciar la escena.
+
 La escena contiene los cinco modelos: Bracken, Coil-Head, Thumper, Eyeless Dog y Nutcracker. Los dos últimos son solamente exhibición, sin IA, según el alcance solicitado. Los árboles son de Nicrom, con copias de materiales URP sin viento; el plano, paredes y troncos tienen colisiones y NavMesh precalculado.
 
 ## Algoritmos

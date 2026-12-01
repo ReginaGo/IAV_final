@@ -7,6 +7,8 @@ namespace MonsterSandbox
     public sealed class SandboxPlayer : MonoBehaviour
     {
         public Camera View;
+        public SalvageMission mission;
+        public bool RoundOver => IsDead || (mission && mission.Finished);
         public MonsterMotor[] monsters;
         public bool IsDead => health <= 0;
         private CharacterController controller;
@@ -24,6 +26,7 @@ namespace MonsterSandbox
         }
         private void Update()
         {
+            if (mission && mission.Finished) return;
             var keys = Keyboard.current;
             var mouse = Mouse.current;
             if (keys == null || mouse == null) return;
@@ -43,12 +46,18 @@ namespace MonsterSandbox
         }
         public void TakeDamage(float amount, string source)
         {
+            if (RoundOver) return;
             health = Mathf.Max(0, health - amount);
-            if (IsDead) Unlock();
+            if (IsDead)
+            {
+                Unlock();
+                if (mission) mission.Finish(false, this);
+            }
         }
         private void ResetSandbox()
         {
             // Reset locally so the sandbox also works outside Build Settings.
+            if (mission) mission.ResetMission();
             controller.enabled = false;
             transform.SetPositionAndRotation(spawn, Quaternion.identity);
             controller.enabled = true;

@@ -23,7 +23,7 @@ namespace MonsterSandbox
             visuals = GetComponentsInChildren<Renderer>();
         }
 
-        public bool Ready => player && !player.IsDead && Agent && Agent.isOnNavMesh;
+        public bool Ready => player && !player.RoundOver && Agent && Agent.isOnNavMesh;
         public float Distance => player ? Vector3.Distance(transform.position, player.transform.position) : float.PositiveInfinity;
         public bool ClearLine(Vector3 from, Vector3 to) => !Physics.Linecast(from, to, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         public bool SeesPlayer(float fieldOfView = 140f)

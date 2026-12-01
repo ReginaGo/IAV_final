@@ -89,6 +89,7 @@ public static class MonsterSandboxBuilder
             if (!surface.navMeshData) throw new InvalidOperationException("NavMesh bake failed");
             AssetDatabase.CreateAsset(surface.navMeshData, Output + "/SandboxNavMesh.asset");
             player.monsters = new[] { Configure(bracken, player, 2.2f), Configure(coil, player, 2.3f), Configure(thumper, player, 1f) };
+            AddMission(player);
             bracken.AddComponent<BrackenAI>(); coil.AddComponent<CoilHeadAI>(); thumper.AddComponent<ThumperAI>();
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Scene was not saved");
             AssetDatabase.SaveAssets();
@@ -102,6 +103,59 @@ public static class MonsterSandboxBuilder
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+    }
+
+    public static void InstallMission()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Run in batch mode.");
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var player = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SandboxPlayer>()).Single();
+        if (!player.mission) AddMission(player);
+        if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Mission scene was not saved");
+    }
+
+    private static void AddMission(SandboxPlayer player)
+    {
+        var mission = new GameObject("Misión de rescate").AddComponent<SalvageMission>();
+        player.mission = mission;
+        var blue = new Color(.05f, .68f, 1f);
+        var gold = new Color(1f, .72f, .08f);
+        var pad = Box("Base de extracción", new Vector3(0, .04f, -18), new Vector3(5, .08f, 5), blue);
+        pad.transform.SetParent(mission.transform, true);
+        var padTrigger = pad.GetComponent<BoxCollider>();
+        padTrigger.isTrigger = true;
+        padTrigger.size = new Vector3(1, 30, 1);
+        padTrigger.center = Vector3.up * 15;
+        mission.extractionBase = AddZone(pad);
+        foreach (int side in new[] { -1, 1 })
+        {
+            var beacon = Box("Baliza", new Vector3(side * 2.25f, 2.5f, -20.25f), new Vector3(.35f, 5, .35f), blue);
+            beacon.transform.SetParent(pad.transform, true);
+            UnityEngine.Object.DestroyImmediate(beacon.GetComponent<BoxCollider>());
+        }
+
+        Vector3[] locations = {
+            new Vector3(-5, 1, -11), new Vector3(13, 1, -5), new Vector3(16, 1, 11),
+            new Vector3(-9, 1, 15), new Vector3(-17, 1, -1)
+        };
+        for (int i = 0; i < locations.Length; i++)
+        {
+            var item = Box("Núcleo " + (i + 1), locations[i], Vector3.one * .8f, gold);
+            item.transform.SetParent(mission.transform, true);
+            item.transform.rotation = Quaternion.Euler(30, 45, 30);
+            var trigger = item.GetComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = Vector3.one * 2;
+            AddZone(item);
+        }
+    }
+
+    private static MissionZone AddZone(GameObject obj)
+    {
+        var body = obj.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        return obj.AddComponent<MissionZone>();
     }
 
     private static MonsterMotor Configure(GameObject obj, SandboxPlayer player, float eyeHeight)
