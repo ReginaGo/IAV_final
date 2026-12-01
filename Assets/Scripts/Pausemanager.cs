@@ -20,6 +20,7 @@ public class Pausemanager : MonoBehaviour
 
     void Update()
     {
+        if (playerControlScript is MonsterSandbox.SandboxPlayer player && player.RoundOver) return;
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (isPaused)

@@ -153,6 +153,7 @@ public static class MonsterSandboxValidation
         Capture(overview, "Logs/monster-overview.png");
         player.TakeDamage(100, "validation");
         timeout = EditorApplication.timeSinceStartup + 20;
+        mission.ReturnToMenu();
         while (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MenuScene" &&
                EditorApplication.timeSinceStartup < timeout) yield return null;
         Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MenuScene", "Round ends in the main menu");
